@@ -551,9 +551,17 @@
         const FALLBACK_IMAGE = 'https://placehold.co/800x600/111114/D4AF37?text=FULL+WATCH';
         const WHATSAPP_NUMBER = '51918220275';
 
-        // Configuración de Firebase proporcionada por el entorno
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'full-watch-default';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        // Configuración real de Firebase (proyecto reloj-2225e)
+        const appId = 'reloj-2225e';
+        const firebaseConfig = {
+            apiKey: "AIzaSyDOlnM9Cngkyz10VHd5R_y3tds4_xnom68",
+            authDomain: "reloj-2225e.firebaseapp.com",
+            projectId: "reloj-2225e",
+            storageBucket: "reloj-2225e.firebasestorage.app",
+            messagingSenderId: "735610686706",
+            appId: "1:735610686706:web:f2eb930a8b2f67dc45546b",
+            measurementId: "G-7KQ0ZM480L"
+        };
 
         let db = null;
         let auth = null;
