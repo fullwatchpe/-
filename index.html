@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FULL WATCH — Catálogo y Panel de Gestión</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#09090b',
+                            900: '#111114',
+                            850: '#17171b',
+                            800: '#1f1f24',
+                            700: '#2d2d35',
+                        },
+                        gold: {
+                            300: '#f3e1a5',
+                            400: '#e2c15a',
+                            500: '#d4af37',
+                            600: '#b59124',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            font-family: 'Inter', sans-serif;
+        }
+        .card-hover {
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            border-color: rgba(212, 175, 55, 0.45);
+            box-shadow: 0 20px 35px -15px rgba(212, 175, 55, 0.15);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease forwards;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #2d2d35; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-obsidian-950 text-zinc-100 antialiased selection:bg-gold-500/30 selection:text-gold-300">
+
+    <!-- Contenedor de Notificaciones Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Barra de Navegación -->
+    <header class="sticky top-0 z-40 bg-obsidian-950/85 backdrop-blur-md border-b border-obsidian-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+            <!-- Marca -->
+            <button onclick="switchView('catalog')" class="flex items-center gap-3 text-left group">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-obsidian-950 shadow-lg shadow-gold-500/20 group-hover:scale-105 transition-transform">
+                    <i data-lucide="watch" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <span class="font-serif text-lg sm:text-xl font-bold tracking-wider text-white block leading-none">FULL <span class="text-gold-400">WATCH</span></span>
+                    <span class="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Alta Relojería</span>
+                </div>
+            </button>
+
+            <!-- Switcher de Vistas (Oculto para visitantes; visible cuando el Admin inicia sesión) -->
+            <nav id="admin-nav-bar" class="hidden items-center bg-obsidian-900 p-1 rounded-full border border-obsidian-700">
+                <button id="nav-catalog" onclick="switchView('catalog')" class="flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all bg-gold-500 text-obsidian-950 shadow-md shadow-gold-500/20">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    <span>Catálogo</span>
+                </button>
+                <button id="nav-admin" onclick="switchView('admin')" class="flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all text-zinc-400 hover:text-zinc-100">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span>Panel Admin</span>
+                    <span id="nav-low-stock-badge" class="hidden ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-full">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+
+        <!-- VISTA 1: CATÁLOGO PÚBLICO (CLIENTE) -->
+        <section id="view-catalog" class="animate-fade-in space-y-10 sm:space-y-12">
+            <!-- Hero Banner -->
+            <div class="relative rounded-3xl overflow-hidden bg-obsidian-900 border border-obsidian-700/80 p-8 sm:p-12">
+                <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(212,175,55,0.16),_transparent_55%)]"></div>
+                <div class="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-8">
+                    <div class="max-w-2xl">
+                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-500/25 text-gold-400 text-[11px] font-medium uppercase tracking-widest mb-4">
+                            <span class="w-1.5 h-1.5 rounded-full bg-gold-400"></span>
+                            Colección Exclusiva 2026
+                        </span>
+                        <h1 class="font-serif text-3xl sm:text-5xl font-semibold text-white leading-tight">
+                            El arte del tiempo en <span class="text-gold-400">tu muñeca</span>
+                        </h1>
+                        <p class="text-sm sm:text-base text-zinc-400 mt-4 max-w-xl leading-relaxed">
+                            Explora nuestra selección curada de relojes cronógrafos, automáticos, deportivos y de lujo con garantía y envíos asegurados a todo el Perú.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-4 bg-obsidian-950/70 border border-obsidian-700 rounded-2xl px-6 py-4 backdrop-blur-sm self-start md:self-auto">
+                        <div>
+                            <p class="text-2xl font-bold text-gold-400" id="hero-total-models">0</p>
+                            <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Modelos en catálogo</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección: Marcas Exclusivas -->
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-obsidian-800 pb-3">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-[0.22em] text-gold-400 font-semibold">Explora por firma</span>
+                        <h2 class="font-serif text-2xl font-semibold text-white mt-0.5">Marcas de Relojes</h2>
+                    </div>
+                    <p class="text-xs text-zinc-500">Selecciona una marca para filtrar los modelos disponibles</p>
+                </div>
+                <div id="brand-pills-container" class="flex flex-wrap gap-2.5 pt-1"></div>
+            </div>
+
+            <!-- Sección: Catálogo y Filtros -->
+            <div class="space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-obsidian-800 pb-3">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-[0.22em] text-gold-400 font-semibold">Nuestra Colección</span>
+                        <h2 class="font-serif text-2xl font-semibold text-white mt-0.5">Modelos Disponibles</h2>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs text-zinc-500">
+                        <span id="catalog-results-count">Mostrando 0 modelos</span>
+                        <button onclick="resetCatalogFilters()" class="hover:text-gold-400 transition-colors underline underline-offset-4">Limpiar filtros</button>
+                    </div>
+                </div>
+
+                <!-- Barra de Filtros -->
+                <div class="bg-obsidian-900 border border-obsidian-700/80 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row gap-3.5 items-stretch lg:items-center justify-between">
+                    <div class="relative flex-grow">
+                        <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="catalog-search" oninput="renderCatalog()" placeholder="Buscar por modelo, marca o categoría..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-500">
+                    </div>
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-3">
+                        <select id="catalog-category" onchange="renderCatalog()" class="flex-1 sm:flex-none bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-zinc-200 focus:outline-none focus:border-gold-500">
+                            <option value="Todos">Todas las categorías</option>
+                            <option value="Cronógrafo">Cronógrafo</option>
+                            <option value="Deportivo">Deportivo</option>
+                            <option value="Clásico">Clásico</option>
+                            <option value="Smartwatch">Smartwatch</option>
+                            <option value="Lujo">Lujo</option>
+                        </select>
+                        <select id="catalog-price" onchange="renderCatalog()" class="flex-1 sm:flex-none bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-zinc-200 focus:outline-none focus:border-gold-500">
+                            <option value="all">Cualquier precio</option>
+                            <option value="0-1500">Hasta S/ 1,500</option>
+                            <option value="1500-3000">S/ 1,500 - S/ 3,000</option>
+                            <option value="3000-10000">Más de S/ 3,000</option>
+                        </select>
+                        <label class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-obsidian-700 text-xs text-zinc-300 cursor-pointer select-none whitespace-nowrap">
+                            <input type="checkbox" id="catalog-only-available" onchange="renderCatalog()" class="accent-gold-500 rounded">
+                            Solo disponibles
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Grid de Productos -->
+                <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-7 pt-2"></div>
+
+                <!-- Estado Vacío -->
+                <div id="catalog-empty" class="hidden py-16 text-center bg-obsidian-900 border border-obsidian-700 rounded-2xl">
+                    <i data-lucide="search-x" class="w-10 h-10 text-zinc-600 mx-auto mb-3"></i>
+                    <p class="text-white font-medium">No se encontraron relojes</p>
+                    <p class="text-xs text-zinc-500 mt-1">Prueba cambiando los filtros o la búsqueda.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-obsidian-800 bg-obsidian-950 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+            <div class="flex items-center gap-2">
+                <span class="font-serif text-gold-400 font-bold tracking-wider">FULL WATCH</span>
+                <span>© 2026 Todos los derechos reservados.</span>
+            </div>
+            <div class="flex items-center gap-5">
+                <p class="hidden sm:block">Precios expresados en Soles Peruanos (S/). Envíos asegurados a todo el país.</p>
+                <button id="footer-admin-btn" onclick="openLoginModal()" class="inline-flex items-center gap-1.5 text-zinc-400 hover:text-gold-400 transition-colors" title="Acceso privado para administradores">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                    <span>Acceso Admin</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL: INICIO DE SESIÓN ADMIN -->
+    <div id="login-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="w-full max-w-md bg-obsidian-900 border border-obsidian-700 rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 border-b border-obsidian-700 flex items-center justify-between bg-obsidian-850">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-gold-500/15 border border-gold-500/30 flex items-center justify-center text-gold-400">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    </div>
+                    <h2 class="font-serif text-lg font-bold text-white">Acceso Administrador</h2>
+                </div>
+                <button onclick="closeLoginModal()" class="text-zinc-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <p class="text-xs text-zinc-400">Inicia sesión con tu cuenta de administrador para gestionar el catálogo, precios y stock en tiempo real.</p>
+
+                <div id="login-error" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs"></div>
+
+                <form id="login-form" onsubmit="handleEmailLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs text-zinc-400 uppercase tracking-wider mb-1.5">Correo electrónico</label>
+                        <input type="email" id="login-email" required placeholder="admin@fullwatch.pe" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 uppercase tracking-wider mb-1.5">Contraseña</label>
+                        <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+                    </div>
+                    <button type="submit" id="login-submit-btn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 text-obsidian-950 font-semibold text-sm hover:brightness-110 transition-all shadow-lg shadow-gold-500/15">
+                        Iniciar Sesión
+                    </button>
+                </form>
+
+                <div class="relative flex items-center py-1">
+                    <div class="flex-grow border-t border-obsidian-700"></div>
+                    <span class="flex-shrink mx-3 text-[11px] text-zinc-500 uppercase tracking-wider">o continúa con</span>
+                    <div class="flex-grow border-t border-obsidian-700"></div>
+                </div>
+
+                <button type="button" onclick="handleGoogleLogin()" class="w-full py-2.5 px-4 rounded-xl bg-obsidian-950 border border-obsidian-700 hover:border-gold-500/60 text-zinc-200 text-sm font-medium flex items-center justify-center gap-2.5 transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24">
+                        <path fill="#EA4335" d="M12 5.04c1.66 0 3.16.57 4.33 1.7l3.25-3.25C17.61 1.66 15.05.6 12 .6 7.36.6 3.37 3.26 1.44 7.13l3.78 2.94C6.11 7.21 8.81 5.04 12 5.04z"/>
+                        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.17-2 3.71-4.94 3.71-8.7z"/>
+                        <path fill="#FBBC05" d="M5.22 14.93c-.23-.69-.36-1.43-.36-2.19s.13-1.5.36-2.19L1.44 7.61C.52 9.44 0 11.5 0 13.74c0 2.24.52 4.3 1.44 6.13l3.78-2.94z"/>
+                        <path fill="#34A853" d="M12 24.4c3.24 0 5.95-1.08 7.93-2.91l-3.71-2.88c-1.07.72-2.45 1.16-4.22 1.16-3.19 0-5.89-2.17-6.78-5.03l-3.78 2.94C3.37 21.54 7.36 24.4 12 24.4z"/>
+                    </svg>
+                    Google Sign-In
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DETALLES DEL RELOJ (CLIENTE) -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="w-full max-w-3xl bg-obsidian-900 border border-obsidian-700 rounded-2xl overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-2 animate-fade-in">
+            <div class="relative bg-obsidian-950 min-h-[260px]">
+                <img id="detail-img" src="" onerror="this.src='https://placehold.co/800x600/111114/D4AF37?text=FULL+WATCH'" alt="Reloj" class="w-full h-full object-cover">
+                <div id="detail-badge" class="absolute top-4 left-4"></div>
+            </div>
+            <div class="p-6 flex flex-col">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                    <div>
+                        <span id="detail-brand" class="text-xs uppercase tracking-[0.2em] text-gold-400 font-semibold"></span>
+                        <h2 id="detail-name" class="font-serif text-2xl font-bold text-white"></h2>
+                    </div>
+                    <button onclick="closeDetailModal()" class="text-zinc-400 hover:text-white">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <p id="detail-price" class="text-2xl font-bold text-white mb-3"></p>
+                <p id="detail-desc" class="text-sm text-zinc-400 mb-5"></p>
+
+                <div class="grid grid-cols-2 gap-2.5 text-xs mb-5">
+                    <div class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-2.5">
+                        <span class="text-zinc-500 block">Movimiento</span>
+                        <span id="spec-movement" class="text-zinc-200 font-medium"></span>
+                    </div>
+                    <div class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-2.5">
+                        <span class="text-zinc-500 block">Diámetro</span>
+                        <span id="spec-diameter" class="text-zinc-200 font-medium"></span>
+                    </div>
+                    <div class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-2.5">
+                        <span class="text-zinc-500 block">Resistencia agua</span>
+                        <span id="spec-water" class="text-zinc-200 font-medium"></span>
+                    </div>
+                    <div class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-2.5">
+                        <span class="text-zinc-500 block">Cristal</span>
+                        <span id="spec-crystal" class="text-zinc-200 font-medium"></span>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <p class="text-xs text-zinc-400 uppercase tracking-wider mb-2">Acabado / Correa</p>
+                    <div id="detail-straps" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <a id="detail-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="mt-auto w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    Consultar por WhatsApp
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: AGREGAR / EDITAR MODELO (ADMIN) -->
+    <div id="product-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="w-full max-w-xl bg-obsidian-900 border border-obsidian-700 rounded-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col animate-fade-in">
+            <div class="px-6 py-4 border-b border-obsidian-800 flex items-center justify-between bg-obsidian-850">
+                <h2 id="product-modal-title" class="font-serif text-lg font-bold text-white">Agregar Nuevo Modelo</h2>
+                <button onclick="closeProductModal()" class="text-zinc-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="product-form" onsubmit="handleSaveProduct(event)" class="p-6 space-y-4 overflow-y-auto">
+                <input type="hidden" id="form-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-zinc-400 uppercase tracking-wider mb-1.5">Marca</label>
+                        <input type="text" id="form-brand" required placeholder="Ej. Aethelgard" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 uppercase tracking-wider mb-1.5">Nombre del Modelo</label>
+                        <input type="text" id="form-name" required placeholder="Ej. Cronógrafo Ejecutivo" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs text-zinc-400 uppercase tracking-wider mb-1.5">Categoría</label>
+                        <select id="form-category" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+                            <option value="Cronógrafo">Cronógrafo</option>
+                            <option value="Deportivo">Deportivo</option>
+                            <option value="Clásico">Clásico</option>
+                            <option value="Smartwatch">Smartwatch</option>
+                            <option value="Lujo">Lujo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 uppercase tracking-wider mb-1.5">Precio (S/)</label>
+                        <input type="number" id="form-price" required min="0" step="0.01" placeholder="1950" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 uppercase tracking-wider mb-1.5">Stock</label>
+                        <input type="number" id="form-stock" required min="0" step="1" placeholder="5" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 uppercase tracking-wider mb-1.5">URL de la imagen</label>
+                    <input type="url" id="form-image" placeholder="https://..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 uppercase tracking-wider mb-1.5">Descripción</label>
+                    <textarea id="form-description" rows="2" placeholder="Describe las características principales del reloj..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 uppercase tracking-wider mb-1.5">Colores / Correas disponibles (separadas por coma)</label>
+                    <input type="text" id="form-straps" placeholder="Ej. Acero Inox, Cuero Negro, Oro Rosa" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold-500">
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">Movimiento</label>
+                        <input type="text" id="form-movement" placeholder="Automático" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">Diámetro</label>
+                        <input type="text" id="form-diameter" placeholder="42 mm" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">Agua</label>
+                        <input type="text" id="form-water" placeholder="10 ATM" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">Cristal</label>
+                        <input type="text" id="form-crystal" placeholder="Zafiro" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-gold-500">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-3 border-t border-obsidian-800">
+                    <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl bg-obsidian-800 text-zinc-300 text-sm hover:text-white">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gold-500 text-obsidian-950 font-semibold text-sm hover:brightness-110">Guardar Modelo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRMAR ELIMINACIÓN -->
+    <div id="delete-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="w-full max-w-sm bg-obsidian-900 border border-obsidian-700 rounded-2xl p-6 text-center shadow-2xl animate-fade-in">
+            <div class="w-12 h-12 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="trash-2" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-serif text-lg font-bold text-white mb-1">¿Eliminar modelo?</h3>
+            <p id="delete-modal-text" class="text-xs text-zinc-400 mb-6"></p>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl bg-obsidian-800 text-zinc-300 text-sm hover:text-white">Cancelar</button>
+                <button id="confirm-delete-btn" class="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-white font-semibold text-sm">Sí, eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lógica JavaScript + Firebase (Auth & Firestore en Tiempo Real) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            signInWithCustomToken,
+            signInAnonymously
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            addDoc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Datos iniciales precargados (8 modelos de ejemplo de FULL WATCH)
+        const DEFAULT_WATCHES = [
+            {
+                brand: 'Aethelgard',
+                name: 'Cronógrafo Ejecutivo',
+                category: 'Cronógrafo',
+                price: 2890,
+                stock: 6,
+                image: 'https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?auto=format&fit=crop&w=800&q=80',
+                description: 'Diseño sofisticado con subesferas de precisión, caja de acero inoxidable cepillado y acabados en tono oro rosa.',
+                movement: 'Automático Suizo',
+                diameter: '41 mm',
+                water: '5 ATM (50m)',
+                crystal: 'Zafiro antirreflejo',
+                straps: ['Cuero Negro', 'Cuero Café', 'Acero Inox']
+            },
+            {
+                brand: 'Nautilus Lab',
+                name: 'Diver Pro 200m',
+                category: 'Deportivo',
+                price: 1950,
+                stock: 2,
+                image: 'https://images.unsplash.com/photo-1547996160-81dfa63595aa?auto=format&fit=crop&w=800&q=80',
+                description: 'Reloj de buceo profesional con bisel giratorio unidireccional cerámico y marcadores luminiscentes Super-LumiNova.',
+                movement: 'Automático Cal. 8215',
+                diameter: '43 mm',
+                water: '20 ATM (200m)',
+                crystal: 'Zafiro',
+                straps: ['Acero Inox', 'Silicona Negra']
+            },
+            {
+                brand: 'Vespera',
+                name: 'Minimalista Clásico',
+                category: 'Clásico',
+                price: 890,
+                stock: 9,
+                image: 'https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=800&q=80',
+                description: 'Líneas puras y perfil ultradelgado ideal para ocasiones formales y uso diario elegante.',
+                movement: 'Cuarzo Japonés',
+                diameter: '40 mm',
+                water: '3 ATM (30m)',
+                crystal: 'Mineral endurecido',
+                straps: ['Cuero Negro', 'Malla Milanesa']
+            },
+            {
+                brand: 'Apex Tech',
+                name: 'Smartwatch Ultra Titanium',
+                category: 'Smartwatch',
+                price: 2450,
+                stock: 4,
+                image: 'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=800&q=80',
+                description: 'Caja de titanio aeroespacial, pantalla AMOLED siempre activa, GPS de doble frecuencia y batería de 7 días.',
+                movement: 'Digital / Dual OS',
+                diameter: '45 mm',
+                water: '10 ATM (100m)',
+                crystal: 'Zafiro plano',
+                straps: ['Titanio', 'Caucho Negro', 'Nylon Alpino']
+            },
+            {
+                brand: 'Maison Royal',
+                name: 'Sovereign Tourbillon Gold',
+                category: 'Lujo',
+                price: 7800,
+                stock: 1,
+                image: 'https://images.unsplash.com/photo-1587836374828-4dbafa94cf0e?auto=format&fit=crop&w=800&q=80',
+                description: 'Pieza de alta relojería con esfera esqueleto que revela el intrincado mecanismo mecánico de precisión.',
+                movement: 'Mecánico Manual',
+                diameter: '42 mm',
+                water: '5 ATM (50m)',
+                crystal: 'Zafiro abombado',
+                straps: ['Cocodrilo Negro', 'Oro 18k PVD']
+            },
+            {
+                brand: 'Kronos',
+                name: 'Aviator GMT Stealth',
+                category: 'Cronógrafo',
+                price: 1680,
+                stock: 0,
+                image: 'https://images.unsplash.com/photo-1509048191080-d2984bad6ae5?auto=format&fit=crop&w=800&q=80',
+                description: 'Inspirado en la aviación clásica, incluye función de doble huso horario y taquímetro grabado en el bisel.',
+                movement: 'Cuarzo Cronógrafo',
+                diameter: '42 mm',
+                water: '10 ATM (100m)',
+                crystal: 'Zafiro',
+                straps: ['Cuero Envejecido', 'Acero Negro']
+            },
+            {
+                brand: 'Solstice',
+                name: 'Heritage Automatic',
+                category: 'Clásico',
+                price: 1350,
+                stock: 5,
+                image: 'https://images.unsplash.com/photo-1539874754764-5a96559165b0?auto=format&fit=crop&w=800&q=80',
+                description: 'Un homenaje a los relojes de mediados de siglo con números romanos estilizados y fondo de caja transparente.',
+                movement: 'Automático',
+                diameter: '39 mm',
+                water: '5 ATM (50m)',
+                crystal: 'Zafiro',
+                straps: ['Cuero Marrón', 'Cuero Azul']
+            },
+            {
+                brand: 'Maison Royal',
+                name: 'Imperial Silver Edition',
+                category: 'Lujo',
+                price: 5400,
+                stock: 3,
+                image: 'https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?auto=format&fit=crop&w=800&q=80',
+                description: 'Brazalete integrado de acero pulido a espejo y esfera gris antracita con efecto rayos de sol.',
+                movement: 'Automático In-House',
+                diameter: '40 mm',
+                water: '10 ATM (100m)',
+                crystal: 'Zafiro antirreflejo',
+                straps: ['Acero Inox', 'Cuero Negro']
+            }
+        ];
+
+        const FALLBACK_IMAGE = 'https://placehold.co/800x600/111114/D4AF37?text=FULL+WATCH';
+        const WHATSAPP_NUMBER = '51918220275';
+
+        // Configuración de Firebase proporcionada por el entorno
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'full-watch-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let watchesCollectionRef = null;
+        let isCloudReady = false;
+
+        // Estado global
+        let watches = DEFAULT_WATCHES.map((w, idx) => ({ id: `seed-${idx + 1}`, ...w }));
+        let selectedBrand = 'Todas';
+        let currentDetailWatch = null;
+        let pendingDeleteId = null;
+        let isAdminLoggedIn = false;
+        let currentView = 'catalog';
+
+        // Inicialización de Firebase + Auth + Suscripción en tiempo real
+        async function initCloudStorage() {
+            if (!firebaseConfig) {
+                renderCatalog();
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                watchesCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'watches');
+                isCloudReady = true;
+
+                onSnapshot(
+                    watchesCollectionRef,
+                    (snapshot) => {
+                        if (snapshot.empty) {
+                            DEFAULT_WATCHES.forEach((watch, idx) => {
+                                setDoc(doc(watchesCollectionRef, `seed-${idx + 1}`), watch).catch(() => {});
+                            });
+                            return;
+                        }
+                        watches = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                        watches.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        renderCatalog();
+                        if (isAdminLoggedIn || currentView === 'admin') {
+                            renderAdmin();
+                        }
+                    },
+                    (error) => {
+                        console.error('Error al sincronizar con la nube:', error);
+                    }
+                );
+            } catch (err) {
+                console.error('Error iniciando almacenamiento en la nube:', err);
+            }
+        }
+
+        function formatPrice(value) {
+            const num = Number(value) || 0;
+            return 'S/ ' + num.toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = type === 'error'
+                ? 'bg-red-500/15 border-red-500/40 text-red-300'
+                : type === 'info'
+                    ? 'bg-gold-500/15 border-gold-500/40 text-gold-300'
+                    : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300';
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border backdrop-blur-md text-xs sm:text-sm font-medium shadow-xl animate-fade-in ${colors}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function renderBrandPills() {
+            const container = document.getElementById('brand-pills-container');
+            if (!container) return;
+
+            const brandCounts = watches.reduce((acc, w) => {
+                const brand = (w.brand || 'Sin marca').trim();
+                acc[brand] = (acc[brand] || 0) + 1;
+                return acc;
+            }, {});
+
+            const brands = ['Todas', ...Object.keys(brandCounts).sort((a, b) => a.localeCompare(b))];
+            container.innerHTML = brands.map(brand => {
+                const isActive = brand === selectedBrand;
+                const count = brand === 'Todas' ? watches.length : brandCounts[brand];
+                return `
+                    <button
+                        type="button"
+                        onclick="selectBrand('${brand.replace(/'/g, "\\'")}')"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition-all ${
+                            isActive
+                                ? 'bg-gold-500 text-obsidian-950 border-gold-400 shadow-lg shadow-gold-500/20'
+                                : 'bg-obsidian-900 text-zinc-300 border-obsidian-700 hover:border-gold-500/50 hover:text-white'
+                        }"
+                    >
+                        <span class="tracking-wide">${brand}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                            isActive ? 'bg-obsidian-950/20 text-obsidian-950' : 'bg-obsidian-800 text-zinc-400'
+                        }">${count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectBrand(brand) {
+            selectedBrand = brand;
+            renderCatalog();
+        }
+
+        function renderCatalog() {
+            renderBrandPills();
+            const heroTotal = document.getElementById('hero-total-models');
+            if (heroTotal) heroTotal.textContent = watches.length;
+
+            const search = (document.getElementById('catalog-search')?.value || '').trim().toLowerCase();
+            const category = document.getElementById('catalog-category')?.value || 'Todos';
+            const priceRange = document.getElementById('catalog-price')?.value || 'all';
+            const onlyAvailable = document.getElementById('catalog-only-available')?.checked || false;
+
+            const filtered = watches.filter(w => {
+                const matchBrand = selectedBrand === 'Todas' || (w.brand || '').trim() === selectedBrand;
+                const matchSearch = (w.name || '').toLowerCase().includes(search) || (w.brand || '').toLowerCase().includes(search) || (w.category || '').toLowerCase().includes(search);
+                const matchCat = category === 'Todos' || w.category === category;
+                let matchPrice = true;
+                if (priceRange !== 'all') {
+                    const [min, max] = priceRange.split('-').map(Number);
+                    matchPrice = w.price >= min && w.price <= max;
+                }
+                const matchStock = !onlyAvailable || w.stock > 0;
+                return matchBrand && matchSearch && matchCat && matchPrice && matchStock;
+            });
+
+            const resultsCount = document.getElementById('catalog-results-count');
+            if (resultsCount) {
+                resultsCount.textContent = `Mostrando ${filtered.length} de ${watches.length} modelos`;
+            }
+
+            const grid = document.getElementById('catalog-grid');
+            const empty = document.getElementById('catalog-empty');
+            if (!grid || !empty) return;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                grid.innerHTML = filtered.map(w => {
+                    const badge = w.stock <= 0
+                        ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-500/90 text-white shadow">Agotado</span>'
+                        : w.stock <= 2
+                            ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/90 text-obsidian-950 shadow">Últimas ${w.stock}</span>`
+                            : '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/90 text-obsidian-950 shadow">Disponible</span>';
+
+                    return `
+                        <article onclick="openDetailModal('${w.id}')" class="card-hover cursor-pointer group bg-obsidian-900 border border-obsidian-700/80 rounded-2xl overflow-hidden flex flex-col">
+                            <div class="relative aspect-[4/3] bg-obsidian-950 overflow-hidden">
+                                <img src="${w.image || FALLBACK_IMAGE}" onerror="this.src='${FALLBACK_IMAGE}'" alt="${w.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                <div class="absolute inset-0 bg-gradient-to-t from-obsidian-950/80 via-transparent to-transparent"></div>
+                                <div class="absolute top-3 left-3">${badge}</div>
+                                <div class="absolute bottom-3 left-3">
+                                    <span class="px-2.5 py-1 rounded-lg bg-obsidian-950/75 backdrop-blur-sm border border-obsidian-700 text-[10px] uppercase tracking-wider text-zinc-300">${w.category}</span>
+                                </div>
+                            </div>
+                            <div class="p-5 flex flex-col flex-grow">
+                                <span class="text-[11px] uppercase tracking-[0.2em] text-gold-400 font-semibold">${w.brand}</span>
+                                <h3 class="font-serif text-lg font-semibold text-white mt-0.5 line-clamp-1">${w.name}</h3>
+                                <p class="text-xs text-zinc-400 mt-1.5 line-clamp-2 flex-grow">${w.description || ''}</p>
+                                <div class="mt-4 pt-4 border-t border-obsidian-800 flex items-center justify-between gap-2">
+                                    <span class="text-lg font-bold text-white">${formatPrice(w.price)}</span>
+                                    <span class="inline-flex items-center gap-1 text-xs font-medium text-gold-400 group-hover:translate-x-0.5 transition-transform">
+                                        Ver detalles <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+            }
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function resetCatalogFilters() {
+            selectedBrand = 'Todas';
+            const searchEl = document.getElementById('catalog-search');
+            const catEl = document.getElementById('catalog-category');
+            const priceEl = document.getElementById('catalog-price');
+            const availEl = document.getElementById('catalog-only-available');
+            if (searchEl) searchEl.value = '';
+            if (catEl) catEl.value = 'Todos';
+            if (priceEl) priceEl.value = 'all';
+            if (availEl) availEl.checked = false;
+            renderCatalog();
+        }
+
+        function ensureAdminSection() {
+            let adminSection = document.getElementById('view-admin');
+            if (adminSection) return adminSection;
+
+            const main = document.querySelector('main');
+            adminSection = document.createElement('section');
+            adminSection.id = 'view-admin';
+            adminSection.className = 'hidden animate-fade-in space-y-8';
+            adminSection.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-obsidian-800 pb-5">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-semibold uppercase tracking-wider mb-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Sesión Admin Activa
+                        </span>
+                        <h1 class="font-serif text-3xl font-semibold text-white">Panel de Control</h1>
+                        <p class="text-sm text-zinc-400 mt-1">Gestiona tus modelos, marcas, precios y stock del catálogo.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="openProductModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gold-500 text-obsidian-950 font-semibold text-sm hover:brightness-110 transition-all shadow-lg shadow-gold-500/15">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Agregar Modelo
+                        </button>
+                        <button id="admin-logout-btn" onclick="handleAdminLogout()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-obsidian-900 border border-obsidian-700 text-zinc-300 hover:text-white hover:border-red-500/50 text-sm transition-colors">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                            Cerrar Sesión
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div class="bg-obsidian-900 border border-obsidian-700/80 rounded-2xl p-5">
+                        <p class="text-xs uppercase tracking-wider text-zinc-400">Total de Modelos</p>
+                        <p id="kpi-total-models" class="text-3xl font-bold text-white mt-2">0</p>
+                        <p class="text-xs text-zinc-500 mt-1">Registrados en el catálogo</p>
+                    </div>
+                    <div class="bg-obsidian-900 border border-obsidian-700/80 rounded-2xl p-5">
+                        <p class="text-xs uppercase tracking-wider text-zinc-400">Unidades en Stock</p>
+                        <p id="kpi-total-stock" class="text-3xl font-bold text-gold-400 mt-2">0</p>
+                        <p class="text-xs text-zinc-500 mt-1">Piezas disponibles</p>
+                    </div>
+                    <div class="bg-obsidian-900 border border-obsidian-700/80 rounded-2xl p-5">
+                        <p class="text-xs uppercase tracking-wider text-zinc-400">Stock Bajo / Agotado</p>
+                        <p id="kpi-low-stock" class="text-3xl font-bold text-amber-400 mt-2">0</p>
+                        <p class="text-xs text-zinc-500 mt-1">Modelos con 2 o menos unidades</p>
+                    </div>
+                </div>
+
+                <div class="bg-obsidian-900 border border-obsidian-700/80 rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-obsidian-850 border-b border-obsidian-800 text-[11px] uppercase tracking-wider text-zinc-400">
+                                <tr>
+                                    <th class="px-5 py-3.5">Modelo</th>
+                                    <th class="px-5 py-3.5">Marca</th>
+                                    <th class="px-5 py-3.5">Categoría</th>
+                                    <th class="px-5 py-3.5">Precio</th>
+                                    <th class="px-5 py-3.5">Stock</th>
+                                    <th class="px-5 py-3.5 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-table-body" class="divide-y divide-obsidian-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            main.appendChild(adminSection);
+            return adminSection;
+        }
+
+        function renderAdmin() {
+            ensureAdminSection();
+            const totalStock = watches.reduce((sum, w) => sum + (Number(w.stock) || 0), 0);
+            const lowStockCount = watches.filter(w => (Number(w.stock) || 0) <= 2).length;
+
+            document.getElementById('kpi-total-models').textContent = watches.length;
+            document.getElementById('kpi-total-stock').textContent = totalStock;
+            document.getElementById('kpi-low-stock').textContent = lowStockCount;
+
+            const badge = document.getElementById('nav-low-stock-badge');
+            if (badge) {
+                badge.textContent = lowStockCount;
+                badge.classList.toggle('hidden', lowStockCount === 0);
+            }
+
+            const tbody = document.getElementById('admin-table-body');
+            if (!tbody) return;
+
+            tbody.innerHTML = watches.map(w => `
+                <tr class="hover:bg-obsidian-850/60 transition-colors">
+                    <td class="px-5 py-3.5">
+                        <div class="flex items-center gap-3">
+                            <img src="${w.image || FALLBACK_IMAGE}" onerror="this.src='${FALLBACK_IMAGE}'" alt="${w.name}" class="w-11 h-11 rounded-lg object-cover border border-obsidian-700 bg-obsidian-950">
+                            <span class="font-medium text-white">${w.name}</span>
+                        </div>
+                    </td>
+                    <td class="px-5 py-3.5 text-gold-400 font-medium">${w.brand}</td>
+                    <td class="px-5 py-3.5 text-zinc-400">${w.category}</td>
+                    <td class="px-5 py-3.5 font-semibold text-white">${formatPrice(w.price)}</td>
+                    <td class="px-5 py-3.5">
+                        <div class="inline-flex items-center gap-2 bg-obsidian-950 border border-obsidian-700 rounded-lg px-2 py-1">
+                            <button onclick="adjustStock('${w.id}', -1)" class="w-6 h-6 rounded hover:bg-obsidian-800 text-zinc-300 flex items-center justify-center">-</button>
+                            <span class="w-6 text-center font-semibold ${w.stock <= 2 ? 'text-amber-400' : 'text-white'}">${w.stock}</span>
+                            <button onclick="adjustStock('${w.id}', 1)" class="w-6 h-6 rounded hover:bg-obsidian-800 text-zinc-300 flex items-center justify-center">+</button>
+                        </div>
+                    </td>
+                    <td class="px-5 py-3.5 text-right">
+                        <div class="inline-flex items-center gap-2">
+                            <button onclick="openProductModal('${w.id}')" class="p-2 rounded-lg bg-obsidian-800 hover:bg-gold-500 hover:text-obsidian-950 text-zinc-300 transition-colors" title="Editar">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="openDeleteModal('${w.id}')" class="p-2 rounded-lg bg-obsidian-800 hover:bg-red-500 text-zinc-300 hover:text-white transition-colors" title="Eliminar">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function switchView(view) {
+            if (view === 'admin' && !isAdminLoggedIn) {
+                openLoginModal();
+                return;
+            }
+            currentView = view;
+            const catalogSection = document.getElementById('view-catalog');
+            const adminSection = ensureAdminSection();
+            const navCatalog = document.getElementById('nav-catalog');
+            const navAdmin = document.getElementById('nav-admin');
+
+            if (view === 'admin') {
+                catalogSection.classList.add('hidden');
+                adminSection.classList.remove('hidden');
+                navAdmin.className = 'flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all bg-gold-500 text-obsidian-950 shadow-md shadow-gold-500/20';
+                navCatalog.className = 'flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all text-zinc-400 hover:text-zinc-100';
+                renderAdmin();
+            } else {
+                adminSection.classList.add('hidden');
+                catalogSection.classList.remove('hidden');
+                navCatalog.className = 'flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all bg-gold-500 text-obsidian-950 shadow-md shadow-gold-500/20';
+                navAdmin.className = 'flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all text-zinc-400 hover:text-zinc-100';
+                renderCatalog();
+            }
+        }
+
+        function openDetailModal(id) {
+            const w = watches.find(item => item.id === id);
+            if (!w) return;
+            currentDetailWatch = w;
+
+            document.getElementById('detail-img').src = w.image || FALLBACK_IMAGE;
+            document.getElementById('detail-brand').textContent = w.brand;
+            document.getElementById('detail-name').textContent = w.name;
+            document.getElementById('detail-price').textContent = formatPrice(w.price);
+            document.getElementById('detail-desc').textContent = w.description || '';
+            document.getElementById('spec-movement').textContent = w.movement || 'N/A';
+            document.getElementById('spec-diameter').textContent = w.diameter || 'N/A';
+            document.getElementById('spec-water').textContent = w.water || 'N/A';
+            document.getElementById('spec-crystal').textContent = w.crystal || 'N/A';
+
+            const badge = document.getElementById('detail-badge');
+            badge.innerHTML = w.stock <= 0
+                ? '<span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-red-500 text-white">Agotado</span>'
+                : `<span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-emerald-500 text-obsidian-950">${w.stock} en stock</span>`;
+
+            const straps = Array.isArray(w.straps) && w.straps.length > 0 ? w.straps : ['Estándar'];
+            const strapsContainer = document.getElementById('detail-straps');
+            strapsContainer.innerHTML = straps.map((s, i) => `
+                <button type="button" onclick="selectStrap(this, '${s.replace(/'/g, "\\'")}')" class="strap-btn px-3 py-1.5 rounded-lg text-xs border transition-colors ${i === 0 ? 'bg-gold-500/15 border-gold-500 text-gold-300' : 'bg-obsidian-950 border-obsidian-700 text-zinc-400 hover:border-zinc-500'}">${s}</button>
+            `).join('');
+
+            updateWhatsAppLink(straps[0]);
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function selectStrap(btn, strap) {
+            document.querySelectorAll('.strap-btn').forEach(b => {
+                b.className = 'strap-btn px-3 py-1.5 rounded-lg text-xs border transition-colors bg-obsidian-950 border-obsidian-700 text-zinc-400 hover:border-zinc-500';
+            });
+            btn.className = 'strap-btn px-3 py-1.5 rounded-lg text-xs border transition-colors bg-gold-500/15 border-gold-500 text-gold-300';
+            updateWhatsAppLink(strap);
+        }
+
+        function updateWhatsAppLink(strap) {
+            if (!currentDetailWatch) return;
+            const msg = `Hola FULL WATCH, me interesa el modelo *${currentDetailWatch.brand} ${currentDetailWatch.name}* (${formatPrice(currentDetailWatch.price)}) con acabado/correa: *${strap}*. ¿Sigue disponible?`;
+            document.getElementById('detail-whatsapp-btn').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openLoginModal() {
+            const modal = document.getElementById('login-modal');
+            document.getElementById('login-error').classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeLoginModal() {
+            const modal = document.getElementById('login-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function activateAdminSession(msg = 'Sesión de administrador iniciada') {
+            isAdminLoggedIn = true;
+            const nav = document.getElementById('admin-nav-bar');
+            if (nav) {
+                nav.classList.remove('hidden');
+                nav.classList.add('flex');
+            }
+            closeLoginModal();
+            switchView('admin');
+            showToast(msg, 'success');
+        }
+
+        function enterDemoAdmin() {
+            activateAdminSession('¡Bienvenido al Panel Admin (Demo)!');
+        }
+
+        function handleEmailLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-password').value;
+            const errBox = document.getElementById('login-error');
+
+            if (email === 'admin@fullwatch.pe' && pass === 'admin123') {
+                activateAdminSession('¡Sesión de administrador iniciada!');
+                return;
+            }
+            errBox.textContent = 'Credenciales incorrectas. Usa admin@fullwatch.pe / admin123 o el botón "Entrar" de acceso rápido.';
+            errBox.classList.remove('hidden');
+        }
+
+        function handleGoogleLogin() {
+            showToast('Google Sign-In requiere configurar tus credenciales de Firebase.', 'info');
+        }
+
+        function handleAdminLogout() {
+            isAdminLoggedIn = false;
+            const nav = document.getElementById('admin-nav-bar');
+            if (nav) {
+                nav.classList.add('hidden');
+                nav.classList.remove('flex');
+            }
+            switchView('catalog');
+            showToast('Sesión cerrada correctamente', 'info');
+        }
+
+        function openProductModal(id = null) {
+            const modal = document.getElementById('product-modal');
+            const title = document.getElementById('product-modal-title');
+            const form = document.getElementById('product-form');
+            form.reset();
+            document.getElementById('form-id').value = id || '';
+
+            if (id) {
+                const w = watches.find(item => item.id === id);
+                if (!w) return;
+                title.textContent = 'Editar Modelo';
+                document.getElementById('form-brand').value = w.brand || '';
+                document.getElementById('form-name').value = w.name || '';
+                document.getElementById('form-category').value = w.category || 'Cronógrafo';
+                document.getElementById('form-price').value = w.price ?? 0;
+                document.getElementById('form-stock').value = w.stock ?? 0;
+                document.getElementById('form-image').value = w.image || '';
+                document.getElementById('form-description').value = w.description || '';
+                document.getElementById('form-straps').value = Array.isArray(w.straps) ? w.straps.join(', ') : '';
+                document.getElementById('form-movement').value = w.movement || '';
+                document.getElementById('form-diameter').value = w.diameter || '';
+                document.getElementById('form-water').value = w.water || '';
+                document.getElementById('form-crystal').value = w.crystal || '';
+            } else {
+                title.textContent = 'Agregar Nuevo Modelo';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById('product-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleSaveProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('form-id').value;
+            const strapsRaw = document.getElementById('form-straps').value;
+            const data = {
+                brand: document.getElementById('form-brand').value.trim(),
+                name: document.getElementById('form-name').value.trim(),
+                category: document.getElementById('form-category').value,
+                price: Number(document.getElementById('form-price').value) || 0,
+                stock: Math.max(0, parseInt(document.getElementById('form-stock').value, 10) || 0),
+                image: document.getElementById('form-image').value.trim() || FALLBACK_IMAGE,
+                description: document.getElementById('form-description').value.trim(),
+                straps: strapsRaw ? strapsRaw.split(',').map(s => s.trim()).filter(Boolean) : ['Acero Inox'],
+                movement: document.getElementById('form-movement').value.trim() || 'Automático',
+                diameter: document.getElementById('form-diameter').value.trim() || '41 mm',
+                water: document.getElementById('form-water').value.trim() || '5 ATM',
+                crystal: document.getElementById('form-crystal').value.trim() || 'Zafiro',
+                updatedAt: Date.now()
+            };
+
+            try {
+                if (isCloudReady && currentUser && watchesCollectionRef) {
+                    if (id) {
+                        await updateDoc(doc(watchesCollectionRef, id), data);
+                        showToast('Modelo actualizado y guardado');
+                    } else {
+                        await addDoc(watchesCollectionRef, { ...data, createdAt: Date.now() });
+                        showToast('Nuevo modelo guardado en la nube');
+                    }
+                } else {
+                    if (id) {
+                        const idx = watches.findIndex(w => w.id === id);
+                        if (idx !== -1) watches[idx] = { ...watches[idx], ...data };
+                        showToast('Modelo actualizado');
+                    } else {
+                        watches.unshift({ id: `local-${Date.now()}`, ...data, createdAt: Date.now() });
+                        showToast('Modelo agregado al catálogo');
+                    }
+                    renderCatalog();
+                    renderAdmin();
+                }
+                closeProductModal();
+            } catch (err) {
+                console.error('Error guardando modelo:', err);
+                showToast('No se pudo guardar el modelo', 'error');
+            }
+        }
+
+        async function adjustStock(id, delta) {
+            const w = watches.find(item => item.id === id);
+            if (!w) return;
+            const newStock = Math.max(0, (Number(w.stock) || 0) + delta);
+            try {
+                if (isCloudReady && currentUser && watchesCollectionRef) {
+                    await updateDoc(doc(watchesCollectionRef, id), { stock: newStock, updatedAt: Date.now() });
+                } else {
+                    w.stock = newStock;
+                    renderAdmin();
+                    renderCatalog();
+                }
+            } catch (err) {
+                console.error('Error ajustando stock:', err);
+                showToast('No se pudo actualizar el stock', 'error');
+            }
+        }
+
+        function openDeleteModal(id) {
+            const w = watches.find(item => item.id === id);
+            if (!w) return;
+            pendingDeleteId = id;
+            document.getElementById('delete-modal-text').textContent = `Se eliminará "${w.brand} ${w.name}" del catálogo.`;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteId = null;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+            if (!pendingDeleteId) return;
+            const idToDelete = pendingDeleteId;
+            closeDeleteModal();
+            try {
+                if (isCloudReady && currentUser && watchesCollectionRef) {
+                    await deleteDoc(doc(watchesCollectionRef, idToDelete));
+                    showToast('Modelo eliminado de la nube', 'info');
+                } else {
+                    watches = watches.filter(w => w.id !== idToDelete);
+                    renderAdmin();
+                    renderCatalog();
+                    showToast('Modelo eliminado', 'info');
+                }
+            } catch (err) {
+                console.error('Error eliminando modelo:', err);
+                showToast('No se pudo eliminar el modelo', 'error');
+            }
+        });
+
+        // Exponer funciones al ámbito global
+        window.switchView = switchView;
+        window.selectBrand = selectBrand;
+        window.renderCatalog = renderCatalog;
+        window.resetCatalogFilters = resetCatalogFilters;
+        window.openDetailModal = openDetailModal;
+        window.closeDetailModal = closeDetailModal;
+        window.selectStrap = selectStrap;
+        window.openLoginModal = openLoginModal;
+        window.closeLoginModal = closeLoginModal;
+        window.enterDemoAdmin = enterDemoAdmin;
+        window.handleEmailLogin = handleEmailLogin;
+        window.handleGoogleLogin = handleGoogleLogin;
+        window.handleAdminLogout = handleAdminLogout;
+        window.openProductModal = openProductModal;
+        window.closeProductModal = closeProductModal;
+        window.handleSaveProduct = handleSaveProduct;
+        window.adjustStock = adjustStock;
+        window.openDeleteModal = openDeleteModal;
+        window.closeDeleteModal = closeDeleteModal;
+
+        // Inicialización inmediata + sincronización en la nube
+        renderCatalog();
+        if (window.lucide) window.lucide.createIcons();
+        initCloudStorage();
+    </script>
+</body>
+</html>
